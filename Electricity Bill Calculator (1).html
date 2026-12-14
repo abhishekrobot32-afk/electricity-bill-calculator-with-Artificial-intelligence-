@@ -1,0 +1,488 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Electricity Bill Calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Dark theme throughout. Layout: sticky nav, calculator with a meter-register readout up top, then AI assistant, helplines, help. */
+:root{
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --bg:#0B1530; --surface:#14224A; --surface2:#1D2F63; --fg:#EEF1FA; --muted:#A9B7DC; --line:#2C3F7A;
+  --accent:#FFC83D; --on-accent:#0B1530; --accent-ink:#FFC83D; --cyan:#4FD1E8;
+  --reg-bg:#060D20; --reg-fg:#FFC83D; --reg-dim:#8E9CC4; --good:#4ADE9A;
+  --bubble-bot:#1D2F63; --shadow:0 0 0 rgba(0,0,0,0);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3vw,2.1rem);font-weight:700}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0}
+.eyebrow{font:600 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
+.muted{color:var(--muted)}
+a{color:var(--cyan)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:4px}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.05rem var(--display);color:var(--fg);text-decoration:none}
+.brand svg{width:30px;height:30px;flex:none}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--fg);text-decoration:none;font-weight:500;font-size:.92rem;padding:8px 12px;border-radius:8px}
+nav a:hover{background:var(--surface2)}
+
+section{padding-block:56px 8px}
+.sec-head{display:flex;flex-direction:column;gap:8px;margin-bottom:24px;max-width:62ch}
+
+.calc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card+.card{margin-top:20px}
+.card h3{margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.lbl{font-size:.82rem;font-weight:600;color:var(--muted)}
+input[type=number],input[type=text],input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+input[type=number]{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:480px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.units-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}
+@media (max-width:560px){.units-row{grid-template-columns:minmax(0,1fr)}}
+.units-big input{font-size:1.6rem;padding:12px 14px}
+.slabrow{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.slabrow .tag{font-size:.85rem;font-weight:600;color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted)}
+.chip{display:inline-block;font:600 .72rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:6px;background:var(--surface2);color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:9px;padding:10px 16px;font-weight:600}
+.btn:hover{filter:brightness(.96)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.small{padding:6px 10px;font-size:.82rem;border-radius:7px}
+
+/* meter register */
+.register{background:var(--reg-bg);color:var(--reg-fg);border-radius:16px;padding:22px 22px 18px;box-shadow:var(--shadow)}
+.register .cap{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:var(--reg-dim);font:600 .78rem var(--body);letter-spacing:.12em;text-transform:uppercase}
+.digits{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 6px;font-family:var(--mono);font-weight:700;font-size:clamp(1.9rem,6vw,3rem);line-height:1;font-variant-numeric:tabular-nums}
+.digits span{display:inline-flex;align-items:center;justify-content:center;min-width:.62em;padding:.16em .12em;background:rgba(255,255,255,.07);border-radius:6px}
+.digits span.sym{background:none;min-width:0;padding-inline:.04em;color:var(--reg-dim)}
+.perunit{color:var(--reg-dim);font-size:.95rem}
+.perunit b{color:var(--reg-fg);font-family:var(--mono)}
+.splitbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08);margin-top:18px}
+.splitbar i{display:block;height:100%;transition:width .4s ease}
+.c-energy{background:#FFC83D}.c-fixed{background:#4FD1E8}.c-sur{background:#E58A6B}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.82rem;color:var(--reg-dim)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:currentColor}
+.legend .l1{color:#FFC83D}.legend .l2{color:#4FD1E8}.legend .l3{color:#E58A6B}
+.legend .l1,.legend .l2,.legend .l3{--t:1}
+.legend em{font-style:normal;color:var(--reg-dim)}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:top}
+th{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+tfoot td{font-weight:700;border-bottom:0}
+.break{margin-top:20px}
+
+/* appliances */
+.app-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.8fr)) 70px;gap:8px;align-items:center;margin-bottom:8px}
+.app-row.head{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.app-row input{padding:8px 10px}
+.app-row .kwh{font-family:var(--mono);text-align:right;font-weight:600}
+@media (max-width:620px){.app-row{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));}.app-row .kwh{grid-column:1/-1;text-align:left}.app-row.head{display:none}.app-row .nm{grid-column:1/-1;font-weight:600}}
+.app-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* chat */
+.assistant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start}
+@media (max-width:860px){.assistant{grid-template-columns:minmax(0,1fr)}}
+.chatbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;flex-wrap:wrap}
+.status{font-size:.78rem;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.status.live{color:var(--good)}
+.log{height:min(52vh,440px);min-height:300px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.96rem}
+.msg.bot{background:var(--bubble-bot);align-self:flex-start;border-bottom-left-radius:5px}
+.msg.user{background:var(--accent);color:var(--on-accent);align-self:flex-end;border-bottom-right-radius:5px}
+.msg.typing::after{content:"";display:inline-block;width:.5em;height:.5em;margin-left:6px;border-radius:50%;background:var(--muted);animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.suggest{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px}
+.suggest button{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:.84rem}
+.suggest button:hover{background:var(--surface2)}
+.chat-form{display:flex;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
+.chat-form input{flex:1}
+.points{display:flex;flex-direction:column;gap:12px;padding:0;margin:18px 0 0;list-style:none}
+.points li{display:flex;gap:12px;align-items:flex-start}
+.points .dot{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+
+/* helplines */
+.hl-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.hl-tools input{max-width:360px}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.hl-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:var(--shadow)}
+.hl-card .code{font:600 .75rem var(--body);letter-spacing:.12em;color:var(--accent-ink)}
+.hl-card .big{font:700 2.3rem/1.1 var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
+.hl-card .alt{font-size:.88rem;color:var(--muted)}
+.hl-card .copy{align-self:flex-start;margin-top:6px}
+.sub{margin:30px 0 12px}
+.empty{padding:14px;color:var(--muted)}
+
+/* help */
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 18px}
+details+details{margin-top:10px}
+summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--mono);color:var(--accent-ink)}
+details[open] summary::after{content:"−"}
+details p{padding:0 0 16px;color:var(--muted);max-width:70ch}
+
+footer{margin-top:64px;padding-block:28px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.88rem}
+footer .team{color:var(--fg);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#calculator" aria-label="Electricity Bill Calculator">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0B1530"/><path d="M17.6 5 9 18h6l-1.4 9L23 13.6h-6.2z" fill="#FFC83D"/></svg>
+    Electricity Bill Calculator
+  </a>
+  <nav aria-label="Sections">
+    <a href="#calculator">Calculator</a><a href="#assistant">AI assistant</a><a href="#helplines">Helplines</a><a href="#help">Help</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="calculator">
+  <div class="sec-head">
+    <span class="eyebrow">Bill calculator</span>
+    <h2>Know your bill before it arrives</h2>
+    <p class="muted">Enter the units you used. Slabs are charged one block at a time, then the fixed charge and surcharge are added. The rates below are samples, so replace them with the ones printed on your bill.</p>
+  </div>
+
+  <div class="calc">
+    <div>
+      <div class="card">
+        <h3>Units used</h3>
+        <div class="units-row">
+          <div class="field units-big"><label for="units">Units (kWh)</label><input id="units" type="number" min="0" step="1" value="350" inputmode="decimal"></div>
+          <div class="field"><label for="mprev">Previous meter reading</label><input id="mprev" type="number" min="0" step="1" placeholder="e.g. 12480" inputmode="decimal"></div>
+          <div class="field"><label for="mcur">Current meter reading</label><input id="mcur" type="number" min="0" step="1" placeholder="e.g. 12830" inputmode="decimal"></div>
+        </div>
+        <p class="note" style="margin-top:10px">Fill both meter readings and the units update automatically.</p>
+      </div>
+
+      <div class="card">
+        <h3>Tariff <span class="chip" style="margin-left:8px">Sample rates, edit to match your bill</span></h3>
+        <div class="slabrow"><span class="tag">Slab 1</span>
+          <div class="field"><label for="s1u">Up to (units)</label><input id="s1u" type="number" min="0" value="200"></div>
+          <div class="field"><label for="s1r">Rate (₹ / unit)</label><input id="s1r" type="number" min="0" step="0.05" value="3"></div></div>
+        <div class="slabrow"><span class="tag">Slab 2</span>
+          <div class="field"><label for="s2u">Up to (units)</label><input id="s2u" type="number" min="0" value="400"></div>
+          <div class="field"><label for="s2r">Rate (₹ / unit)</label><input id="s2r" type="number" min="0" step="0.05" value="5"></div></div>
+        <div class="slabrow"><span class="tag">Slab 3</span>
+          <div class="field"><span class="lbl">Above slab 2</span><span class="note">All remaining units</span></div>
+          <div class="field"><label for="s3r">Rate (₹ / unit)</label><input id="s3r" type="number" min="0" step="0.05" value="7"></div></div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="field"><label for="fixed">Fixed charge (₹ / month)</label><input id="fixed" type="number" min="0" step="1" value="100"></div>
+          <div class="field"><label for="sur">Surcharge and tax (%)</label><input id="sur" type="number" min="0" step="0.5" value="5"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="register" aria-live="polite">
+        <div class="cap"><span>Estimated bill</span><span id="regUnits">350 kWh</span></div>
+        <div class="digits" id="digits" aria-label="Estimated bill amount"></div>
+        <div class="perunit">About <b id="perUnit">₹4.35</b> per unit, all charges included</div>
+        <div class="splitbar" id="splitbar" role="img" aria-label="Share of energy, fixed and surcharge in the bill"></div>
+        <div class="legend"><span class="l1">Energy <em id="pEnergy"></em></span><span class="l2">Fixed <em id="pFixed"></em></span><span class="l3">Surcharge <em id="pSur"></em></span></div>
+      </div>
+      <div class="card break">
+        <h3>How it adds up</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Charge</th><th class="num">Units</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+          <tbody id="breakBody"></tbody>
+          <tfoot><tr><td colspan="3">Total</td><td class="num" id="breakTotal"></td></tr></tfoot>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <h3>Not sure how many units you use? Estimate from appliances</h3>
+    <div class="app-row head"><span>Appliance</span><span>Watts</span><span>Hours / day</span><span>Qty</span><span style="text-align:right">kWh / mo</span></div>
+    <div id="appRows"></div>
+    <div class="app-total">
+      <div><span class="muted">Estimated monthly use: </span><strong id="appTotal" style="font-family:var(--mono)">0 kWh</strong>
+        <div class="note">Example appliances. Change the values to match your home. Fridges and ACs run in cycles, so use the hours they actually run.</div></div>
+      <button class="btn" id="useApp" type="button">Use as my units</button>
+    </div>
+  </div>
+</section>
+
+<section id="assistant">
+  <div class="assistant">
+    <div>
+      <span class="eyebrow">AI assistant</span>
+      <h2 style="margin-top:8px">Ask about your bill in plain words</h2>
+      <p class="muted" style="margin-top:10px">The assistant sees the numbers in your calculator, so it can explain your total, suggest where to cut units and point you to the right helpline.</p>
+      <ul class="points">
+        <li><span class="dot">1</span><span>Explains each line of your bill</span></li>
+        <li><span class="dot">2</span><span>Suggests ways to save units</span></li>
+        <li><span class="dot">3</span><span>Finds the helpline for your utility</span></li>
+      </ul>
+      <p class="note" style="margin-top:16px">Answers are guidance, not an official statement from your utility. Check your latest bill for exact rates.</p>
+    </div>
+    <div class="chatbox">
+      <div class="chat-head"><span>Bill Assistant</span><span class="status" id="chatStatus">Starting…</span></div>
+      <div class="log" id="log" role="log" aria-live="polite"></div>
+      <div class="suggest" id="suggest"></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <input id="chatInput" type="text" placeholder="Ask about your bill, savings or helplines" aria-label="Your question" maxlength="400">
+        <button class="btn" type="submit" id="chatSend">Send</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="helplines">
+  <div class="sec-head">
+    <span class="eyebrow">Helplines</span>
+    <h2>Power company helpline numbers</h2>
+    <p class="muted">For power cuts, billing problems and meter complaints, call the company that sends your bill. Numbers come from utility documents and public customer-care listings, so confirm them on your latest bill.</p>
+  </div>
+  <div class="hl-tools">
+    <label for="hlSearch" class="lbl">Search</label>
+    <input id="hlSearch" type="search" placeholder="City, state or company, e.g. Kerala or BSES">
+  </div>
+  <h3 class="sub" id="delhiHead">Delhi, free and 24×7</h3>
+  <div class="hl-grid" id="delhiGrid"></div>
+  <h3 class="sub" id="othersHead">Other states and cities</h3>
+  <div class="card" style="padding:6px 14px"><div class="table-scroll"><table>
+    <thead><tr><th>City / state</th><th>Company</th><th>Helpline</th><th></th></tr></thead>
+    <tbody id="othersBody"></tbody></table></div></div>
+  <p class="empty" id="hlEmpty" hidden>Nothing matches that search. Check the spelling or try a state name.</p>
+</section>
+
+<section id="help">
+  <div class="sec-head">
+    <span class="eyebrow">Help</span>
+    <h2>Common questions</h2>
+  </div>
+  <details open><summary>My bill looks too high. What should I check?</summary><p>Compare the units on this bill with last month. Match the current reading on the bill to your meter. Look for arrears, late payment fees or a change in tariff. If units jumped, a cooling appliance or water heater is the usual cause.</p></details>
+  <details><summary>How do I read my meter?</summary><p>Note the kWh reading shown on the display today and subtract the reading from your last bill. The difference is the units used. Take a photo each month so you have proof if there is a dispute.</p></details>
+  <details><summary>What are slabs?</summary><p>Your units are split into blocks. Each block has its own rate, so the first units cost less and later units cost more. Using 10 extra units near a slab edge can cost more than the same 10 units earlier in the month's usage.</p></details>
+  <details><summary>What is the fixed charge?</summary><p>A set monthly amount linked to your connection, such as sanctioned load. You pay it even if you use very little power.</p></details>
+  <details><summary>My meter seems faulty. What can I do?</summary><p>Photograph the reading and ask your utility to test the meter. Keep the complaint number they give you and note the date.</p></details>
+  <details><summary>My complaint is not resolved. Where next?</summary><p>In Delhi, go in three steps: the utility helpline, then the Consumer Grievance Redressal Forum of your utility, then the Electricity Ombudsman. Other states have similar forums, so check your state regulator's website.</p></details>
+  <details><summary>How can I use fewer units?</summary><p>Set the AC to 24 to 26 °C, switch to LED lights and star-rated appliances, switch off standby devices and use the appliance estimator above to see which item uses the most.</p></details>
+</section>
+
+</main>
+
+<div class="wrap"><footer>
+  <span class="team">Presented by Abhishek and Manish</span>
+  <span>Sample rates are for illustration. Always confirm tariffs and helpline numbers with your utility.</span>
+</footer></div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=(id,def)=>{const v=parseFloat($("#"+id).value);return isFinite(v)&&v>=0?v:(def||0)};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+/* ---------- calculator ---------- */
+let units=350;
+function read(){
+  return {units:units,
+    slabs:[{upto:num("s1u"),rate:num("s1r")},{upto:num("s2u"),rate:num("s2r")},{upto:null,rate:num("s3r")}],
+    fixed:num("fixed"),sur:num("sur")};
+}
+function calc(){
+  const st=read();let rem=st.units,lo=0,energy=0;const rows=[];
+  st.slabs.forEach((s,i)=>{
+    const hi=s.upto==null?Infinity:Math.max(lo,s.upto);
+    const take=Math.max(0,Math.min(rem,hi-lo));
+    if(take>0||i===0){
+      const label=s.upto==null?"Above "+lo+" units":(lo===0?"First "+hi+" units":"Next "+(hi-lo)+" units");
+      rows.push({label:label,units:take,rate:s.rate,amt:take*s.rate});
+    }
+    energy+=take*s.rate;rem-=take;if(s.upto!=null)lo=hi;
+  });
+  const sub=energy+st.fixed,sur=sub*st.sur/100,total=sub+sur;
+  return {st:st,rows:rows,energy:energy,fixed:st.fixed,sur:sur,total:total,per:st.units>0?total/st.units:0};
+}
+let shown=null,raf=0;
+function paintDigits(v){
+  const d=$("#digits");d.textContent="";
+  inr(v).split("").forEach(ch=>{const s=el("span",/\d/.test(ch)?"":"sym",ch);d.appendChild(s)});
+}
+function tween(to){
+  cancelAnimationFrame(raf);
+  if(reduce||shown==null){shown=to;paintDigits(to);return}
+  const from=shown,t0=performance.now(),dur=450;
+  (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;paintDigits(shown);if(k<1)raf=requestAnimationFrame(step);else{shown=to;paintDigits(to)}})(t0);
+}
+function render(){
+  const c=calc();
+  tween(c.total);
+  $("#regUnits").textContent=c.st.units+" kWh";
+  $("#perUnit").textContent=inr(c.per);
+  const pct=x=>c.total>0?x/c.total*100:0;
+  const bar=$("#splitbar");bar.textContent="";
+  [["c-energy",c.energy],["c-fixed",c.fixed],["c-sur",c.sur]].forEach(p=>{const i=el("i",p[0]);i.style.width=pct(p[1])+"%";bar.appendChild(i)});
+  $("#pEnergy").textContent=Math.round(pct(c.energy))+"%";$("#pFixed").textContent=Math.round(pct(c.fixed))+"%";$("#pSur").textContent=Math.round(pct(c.sur))+"%";
+  const tb=$("#breakBody");tb.textContent="";
+  c.rows.forEach(r=>{const tr=el("tr");tr.append(el("td",null,r.label),el("td","num",String(r.units)),el("td","num","₹"+r.rate),el("td","num",inr(r.amt)));tb.appendChild(tr)});
+  let tr=el("tr");tr.append(el("td",null,"Fixed charge"),el("td","num","–"),el("td","num","–"),el("td","num",inr(c.fixed)));tb.appendChild(tr);
+  tr=el("tr");tr.append(el("td",null,"Surcharge and tax ("+c.st.sur+"%)"),el("td","num","–"),el("td","num","–"),el("td","num",inr(c.sur)));tb.appendChild(tr);
+  $("#breakTotal").textContent=inr(c.total);
+}
+["s1u","s1r","s2u","s2r","s3r","fixed","sur"].forEach(id=>$("#"+id).addEventListener("input",render));
+$("#units").addEventListener("input",()=>{units=num("units");render()});
+function meter(){
+  const a=parseFloat($("#mprev").value),b=parseFloat($("#mcur").value);
+  if(isFinite(a)&&isFinite(b)&&b>=a){units=Math.round((b-a)*100)/100;$("#units").value=units;render()}
+}
+$("#mprev").addEventListener("input",meter);$("#mcur").addEventListener("input",meter);
+
+/* ---------- appliance estimator ---------- */
+const APPS=[["Air conditioner (1.5 ton)",1500,6,1],["Ceiling fan",75,10,3],["LED bulb",9,6,6],["Refrigerator (running hours)",150,8,1],["Television",100,4,1],["Washing machine",500,.5,1]];
+const appBox=$("#appRows");
+APPS.forEach((a,i)=>{
+  const r=el("div","app-row");
+  const nm=el("span","nm",a[0]);
+  const mk=(v,step)=>{const w=el("input");w.type="number";w.min="0";w.step=step;w.value=v;w.addEventListener("input",apps);return w};
+  const w=mk(a[1],"1"),h=mk(a[2],"0.5"),q=mk(a[3],"1");
+  const k=el("span","kwh","0");
+  const names=["Watts","Hours per day","Quantity"];[w,h,q].forEach((x,j)=>x.setAttribute("aria-label",a[0]+" "+names[j]));
+  r.append(nm,w,h,q,k);r._f=[w,h,q,k];appBox.appendChild(r);
+});
+function apps(){
+  let t=0;
+  appBox.querySelectorAll(".app-row").forEach(r=>{
+    const f=r._f,v=(parseFloat(f[0].value)||0)*(parseFloat(f[1].value)||0)*(parseFloat(f[2].value)||0)*30/1000;
+    f[3].textContent=v.toFixed(1);t+=v;
+  });
+  $("#appTotal").textContent=Math.round(t)+" kWh";apps.total=Math.round(t);
+}
+$("#useApp").addEventListener("click",()=>{units=apps.total||0;$("#units").value=units;$("#mprev").value="";$("#mcur").value="";render();$("#calculator").scrollIntoView({behavior:reduce?"auto":"smooth"})});
+
+/* ---------- helplines ---------- */
+const DELHI=[
+ {code:"BRPL",name:"BSES Rajdhani",num:"19123",alt:"011-39999707 · WhatsApp 88009 19123",kw:["rajdhani","brpl","bses"]},
+ {code:"BYPL",name:"BSES Yamuna",num:"19122",alt:"011-39999808",kw:["yamuna","bypl","bses"]},
+ {code:"TPDDL",name:"Tata Power-DDL",num:"19124",alt:"Also 1800-208-9124 (toll free)",kw:["tata","tpddl","ddl"]},
+ {code:"NDMC",name:"NDMC",num:"19121",alt:"011-49993555",kw:["ndmc","new delhi municipal","lutyens"]}
+];
+const OTHERS=[
+ {place:"Maharashtra",name:"MSEDCL",num:"1912 · 19120 · 1800 212 3435",kw:["maharashtra","msedcl","mahavitaran","pune","nagpur"]},
+ {place:"Mumbai",name:"Adani Electricity",num:"19122",kw:["mumbai","adani"]},
+ {place:"Kolkata",name:"CESC",num:"1912",kw:["kolkata","calcutta","cesc","bengal"]},
+ {place:"Uttar Pradesh",name:"UPPCL discoms",num:"1912",kw:["uttar pradesh","up ","uppcl","lucknow","kanpur","noida"]},
+ {place:"Rajasthan",name:"JVVNL",num:"1912",kw:["rajasthan","jaipur","jvvnl"]},
+ {place:"Gujarat",name:"UGVCL · DGVCL · MGVCL",num:"19121",kw:["gujarat","ahmedabad","surat","vadodara","ugvcl","dgvcl","mgvcl"]},
+ {place:"Kerala",name:"KSEB",num:"1912 · emergency 9496010101",kw:["kerala","kseb","kochi","trivandrum"]},
+ {place:"Uttarakhand",name:"UPCL",num:"1800-419-0405",kw:["uttarakhand","upcl","dehradun"]}
+];
+function copy(text,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1400)};
+  const first=text.split(" ")[0];
+  const fail=()=>{btn.textContent="Select and copy";setTimeout(()=>btn.textContent="Copy",1800)};
+  try{navigator.clipboard.writeText(first).then(done,fail)}catch(e){fail()}
+}
+function drawHelplines(q){
+  q=(q||"").trim().toLowerCase();
+  const m=(o,extra)=>!q||[o.name,extra,...(o.kw||[])].join(" ").toLowerCase().includes(q);
+  const dg=$("#delhiGrid");dg.textContent="";
+  const dl=DELHI.filter(d=>m(d,"delhi "+d.code));
+  dl.forEach(d=>{
+    const c=el("div","hl-card");
+    c.append(el("span","code",d.code),el("h3",null,d.name),el("div","big",d.num),el("div","alt",d.alt));
+    const b=el("button","btn ghost small copy","Copy");b.type="button";b.setAttribute("aria-label","Copy "+d.name+" helpline "+d.num);b.addEventListener("click",()=>copy(d.num,b));c.appendChild(b);dg.appendChild(c);
+  });
+  const ob=$("#othersBody");ob.textContent="";
+  const ol=OTHERS.filter(o=>m(o,o.place));
+  ol.forEach(o=>{
+    const tr=el("tr");tr.append(el("td",null,o.place),el("td",null,o.name),el("td",null,o.num));
+    const td=el("td");const b=el("button","btn ghost small","Copy");b.type="button";b.setAttribute("aria-label","Copy "+o.name+" helpline");b.addEventListener("click",()=>copy(o.num,b));td.appendChild(b);tr.appendChild(td);ob.appendChild(tr);
+  });
+  $("#delhiHead").hidden=!dl.length;$("#othersHead").hidden=!ol.length;$("#hlEmpty").hidden=!!(dl.length||ol.length);
+  $("#othersBody").closest(".card").hidden=!ol.length;
+}
+$("#hlSearch").addEventListener("input",e=>drawHelplines(e.target.value));
+
+/* ---------- assistant ---------- */
+const log=$("#log"),status=$("#chatStatus");
+let sample=null,busy=false,history=[];
+function addMsg(who,text){const m=el("div","msg "+who,text);log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
+const SUGGEST=["Why might my bill be high?","How can I use fewer units?","What is my bill for the units entered?","What is the helpline for Delhi power cuts?"];
+SUGGEST.forEach(s=>{const b=el("button",null,s);b.type="button";b.addEventListener("click",()=>ask(s));$("#suggest").appendChild(b)});
+addMsg("bot","Hi, I'm the Bill Assistant. I can explain your estimate, suggest ways to save units and find a helpline. What would you like to know?");
+
+function context(){
+  const c=calc();
+  return "Calculator state: units="+c.st.units+" kWh; slab1 up to "+c.st.slabs[0].upto+" at Rs "+c.st.slabs[0].rate+"; slab2 up to "+c.st.slabs[1].upto+" at Rs "+c.st.slabs[1].rate+"; slab3 above at Rs "+c.st.slabs[2].rate+"; fixed Rs "+c.fixed+"; surcharge "+c.st.sur+"%; energy charge Rs "+c.energy.toFixed(2)+"; surcharge amount Rs "+c.sur.toFixed(2)+"; total Rs "+c.total.toFixed(2)+"; about Rs "+c.per.toFixed(2)+" per unit. These rates are SAMPLE values the user can edit, not an official tariff.";
+}
+const HELP_TEXT=DELHI.map(d=>d.name+" "+d.num+" ("+d.alt+")").join("; ")+". Other: "+OTHERS.map(o=>o.place+" "+o.name+" "+o.num).join("; ");
+const SYSTEM="You are the Bill Assistant on an Indian electricity bill calculator website. Help people understand their bill, save units and reach the right helpline. Be concise: at most 5 short sentences, plain text, no markdown, no asterisks. Use the calculator state for any bill questions. Never state real tariff rates, because the rates shown are editable samples; tell people to check their latest bill or utility for exact rates. For helplines use only this list and say to confirm on the bill: "+HELP_TEXT+". If asked something unrelated to electricity bills, politely say you can only help with bills, units, savings and helplines.";
+
+function local(q){
+  const t=q.toLowerCase(),c=calc();
+  const hit=DELHI.filter(d=>d.kw.some(k=>t.includes(k))).concat(OTHERS.filter(o=>o.kw.some(k=>t.includes(k))).map(o=>({name:o.name,num:o.num,alt:""})));
+  if(hit.length)return hit.map(h=>h.name+": "+h.num+(h.alt?" ("+h.alt+")":"")).join("\n")+"\nConfirm the number on your latest bill.";
+  if(/helpline|number|call|complain|power cut|outage|no power|light gone/.test(t))return "Call the company that sends your bill. In Delhi: "+DELHI.map(d=>d.name+" "+d.num).join(", ")+". Other states are in the Helplines section above; many use 1912.";
+  if(/slab/.test(t))return "Units are split into blocks and each block has its own rate. With your sample slabs, the first "+c.st.slabs[0].upto+" units cost ₹"+c.st.slabs[0].rate+", the next block up to "+c.st.slabs[1].upto+" costs ₹"+c.st.slabs[1].rate+", and anything more costs ₹"+c.st.slabs[2].rate+".";
+  if(/bill|calculate|total|how much|cost|pay/.test(t))return "For "+c.st.units+" units your estimate is "+inr(c.total)+": energy "+inr(c.energy)+", fixed "+inr(c.fixed)+" and surcharge "+inr(c.sur)+". That works out to about "+inr(c.per)+" per unit. These use the sample rates, so edit them to match your bill.";
+  if(/save|reduce|lower|less|cut|fewer/.test(t))return "Set the AC to 24 to 26 °C, switch to LED lights, switch off standby devices and run heavy appliances only when needed. Use the appliance estimator to see which item uses the most, then change its hours to see the saving.";
+  if(/meter|read/.test(t))return "Note the kWh reading on the meter today and subtract the reading from your last bill. Enter both in the calculator and the units fill in for you.";
+  if(/high|more|increase|jump|why/.test(t))return "Common causes are more AC or heater hours, units crossing into a higher slab, arrears or late fees, or a faulty meter. Compare units with last month first, then check the meter reading on the bill.";
+  return "I can help with your bill estimate, saving units, meter readings and helpline numbers. Try one of the suggested questions.";
+}
+
+function setStatus(){
+  if(sample){status.textContent="AI connected";status.classList.add("live")}
+  else{status.textContent="Basic helper";status.classList.remove("live")}
+}
+(async function(){
+  try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}
+  setStatus();
+})();
+
+async function ask(q){
+  q=(q||"").trim();if(!q||busy)return;
+  busy=true;$("#chatSend").disabled=true;
+  addMsg("user",q);$("#chatInput").value="";
+  const bot=addMsg("bot","");bot.classList.add("typing");
+  let answer=null,note="";
+  if(sample){
+    try{
+      const turns=history.slice(-6).map(h=>({role:h.role,content:h.content}));
+      const lead=SYSTEM+"\n\n"+context()+"\n\nUser question: ";
+      turns.push({role:"user",content:(turns.length?"":lead)+(turns.length?lead:"")+q});
+      const res=await sample(turns,{onText:p=>{bot.textContent=p.text;log.scrollTop=log.scrollHeight},cache:false,modelTier:"quick"});
+      answer=(res&&res.text||"").trim();
+    }catch(e){
+      if(e&&e.code==="not_granted"){note="AI access was declined, so this answer comes from the basic helper.";sample=null;setStatus()}
+      else if(e&&e.code==="rate_limited")note="The AI is busy right now, so this answer comes from the basic helper.";
+      else note="The AI could not answer, so this answer comes from the basic helper.";
+    }
+  }
+  if(!answer){answer=local(q)+(note?"\n\n"+note:"")}
+  bot.classList.remove("typing");bot.textContent=answer;log.scrollTop=log.scrollHeight;
+  history.push({role:"user",content:q},{role:"assistant",content:answer});
+  busy=false;$("#chatSend").disabled=false;$("#chatInput").focus();
+}
+$("#chatForm").addEventListener("submit",e=>{e.preventDefault();ask($("#chatInput").value)});
+
+drawHelplines("");apps();render();
+})();
+</script>
+
+</body></html>
